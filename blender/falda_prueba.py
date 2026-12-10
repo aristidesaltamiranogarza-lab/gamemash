@@ -38,7 +38,8 @@ for k in range(N):
     d = eb.new('faldac_%d' % k); d.head = q; d.tail = t; d.parent = c; d.align_roll(out)   # rodilla: dobla hacia abajo al sentarse
 bpy.ops.object.mode_set(mode='OBJECT')
 # --- pesos: arriba del anillo, como estaba (sin muslos); del anillo hacia abajo, 2 huesos por azimut
-def pesar(ob, z_hi, z_lo, solo_cadera=False):
+def pesar(ob, z_hi, z_lo, solo_cadera=False, vest=None):
+    vest = VEST if vest is None else vest
     gi = {g.index: g for g in ob.vertex_groups}
     G = [ob.vertex_groups.new(name='falda_%d' % k) for k in range(N)]
     GB = [ob.vertex_groups.new(name='faldab_%d' % k) for k in range(N)]
@@ -47,7 +48,7 @@ def pesar(ob, z_hi, z_lo, solo_cadera=False):
     for v in ob.data.vertices:
         z = v.co.z
         if z >= z_hi:
-            if VEST and not solo_cadera:   # vestido: el cuerpo se queda como estaba, sin muslos ni piernas
+            if vest and not solo_cadera:   # vestido: el cuerpo se queda como estaba, sin muslos ni piernas
                 w = {gi[g.group].name: g.weight for g in v.groups if not gi[g.group].name.startswith(('muslo', 'pierna'))}; tot = sum(w.values())
                 for g in list(v.groups): gi[g.group].remove([v.index])
                 if tot < 1e-4: w, tot = {'cadera': 1.0}, 1.0
@@ -85,6 +86,7 @@ def cintura(ob, z0=1.08, z1=0.96):
         cad.add([v.index], w.get('cadera', 0) + c - nc, 'REPLACE')
         col.add([v.index], nc, 'REPLACE') if nc > 1e-4 else col.remove([v.index])
 if not os.environ.get('NOFADE'): cintura(bpy.data.objects['Arriba_3_M'])
+if MODO == 'armar': pesar(bpy.data.objects['Arriba_7_M'], 0.995, HZ - 0.005, vest=True)   # el vestido tambien, con los mismos huesos
 if not VEST and not os.environ.get('NOBLUSA'): pesar(bpy.data.objects['Arriba_3_M'], HZ + float(os.environ.get('BZ', '0.09')), HZ - 0.005, True)
 # --- conductor (lo que ira en c_avatar.js): angulo por hueso desde el giro de cada muslo respecto a la cadera
 pb = rig.pose.bones
@@ -120,6 +122,15 @@ def conducir(F=0.95, seat=None, rep=False):
             b.rotation_quaternion = Quaternion(ax, math.radians(-ang)); b.scale = (1, 1, 1)
         out.append((round(a), round(T - a), round(kk)))
     bpy.context.view_layer.update()
+    if seat is not None and os.environ.get('CORTA', '1') == '1':   # sentada: el frente se acorta hasta la rodilla (sin pico)
+        for k in range(N):
+            if min(k, N - k) > 2: continue
+            b = pb['faldab_%d' % k]; x = math.sin(2 * math.pi * k / N)
+            kn = rig.matrix_world @ pb['pierna_' + ('I' if x >= 0 else 'D')].head
+            h = rig.matrix_world @ b.head; t = rig.matrix_world @ pb['faldac_%d' % k].tail
+            L = (t - h).length; want = abs(h.y - kn.y) + float(os.environ.get('PASA', '0.07'))
+            if L > 1e-3 and want < L: b.scale = (1, max(0.3, want / L), 1)
+        bpy.context.view_layer.update()
     if seat is not None:
         for k in range(N):
             if min(k, N - k) < 2: continue   # el frente cuelga delante del cojin
@@ -129,6 +140,39 @@ def conducir(F=0.95, seat=None, rep=False):
         bpy.context.view_layer.update()
     if rep: print('angulos', out, 'pitch I %.0f D %.0f' % (P['I'], P['D']))
     return out
+IDX = {}
+def apoyar(holg=0.005):
+    # sentada: cada panel del frente baja hasta casi tocar los muslos (no flota) y el de abajo sigue la pendiente del muslo
+    dg = bpy.context.evaluated_depsgraph_get()
+    lo = bpy.data.objects['Piernas_M']; e = lo.evaluated_get(dg); m = e.to_mesh()
+    bvh = BVHTree.FromPolygons([lo.matrix_world @ v.co for v in m.vertices], [tuple(p.vertices) for p in m.polygons]); e.to_mesh_clear()
+    if not IDX:
+        gi = {g.index: g.name for g in falda.vertex_groups}
+        for k in range(N):
+            ns = ('falda_%d' % k, 'faldab_%d' % k, 'faldac_%d' % k)
+            IDX[k] = [v.index for v in me.vertices if v.co.z < HB + 0.01 and sum(g.weight for g in v.groups if gi[g.group] in ns) >= 0.5]
+    def holgura_k(k):
+        dg = bpy.context.evaluated_depsgraph_get(); e = falda.evaluated_get(dg); mm = e.to_mesh(); M = falda.matrix_world; w = 9
+        for i in IDX[k]:
+            p = M @ mm.vertices[i].co; loc, nor, _, _ = bvh.find_nearest(p, 0.3)
+            if loc is not None: w = min(w, (p - loc).dot(nor))
+        e.to_mesh_clear(); return w
+    def pon(nb, ang):
+        b = pb[nb]; ax = rig.data.bones[nb].matrix_local.to_3x3().inverted() @ V((1, 0, 0))
+        b.rotation_quaternion = Quaternion(ax, math.radians(-ang)); bpy.context.view_layer.update()
+    res = {}
+    for k in (0, 1, 7, 2, 6):
+        a0 = None
+        for a in range(10, 90, 2):
+            pon('falda_%d' % k, a); pon('faldab_%d' % k, 0)
+            if holgura_k(k) >= holg: a0 = a; break
+        a0 = a0 or 88; pon('falda_%d' % k, a0); b0 = 0
+        for b in range(-2, -50, -2):
+            pon('faldab_%d' % k, b)
+            if holgura_k(k) < holg: break
+            b0 = b
+        pon('faldab_%d' % k, b0); res[k] = (a0, b0)
+    print('APOYO', res)
 def medir(tag, seat=None):
     dg = bpy.context.evaluated_depsgraph_get()
     def malla(n):
@@ -167,6 +211,16 @@ def accion(n, f):
     sc.frame_set(f); bpy.context.view_layer.update()
 SEAT = lambda: (rig.matrix_world @ pb['cadera'].head).z - 0.15
 DIAG = MODO=='diag'
+if MODO == 'armar':   # copia para el panel en vivo (blender/falda_panel.py): huesos y pesos en falda y vestido, sentada, con cojin
+    accion('Sentado', 1); conducir(1.0, SEAT())
+    seat = SEAT(); c = rig.matrix_world @ pb['cadera'].head
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(c.x, c.y - 0.05, seat - 0.04)); coj = bpy.context.active_object
+    coj.scale = (0.62, 0.6, 0.08); coj.name = 'Cojin'
+    mt = bpy.data.materials.new('cojin'); mt.diffuse_color = (0.25, 0.2, 0.17, 1); coj.data.materials.append(mt)
+    for o in sc.objects:
+        if o.type == 'MESH': o.hide_set(o.name not in VIS + ['Arriba_3_M'])
+    bpy.ops.wm.save_as_mainfile(filepath=os.environ['VIVO'], copy=True); print('VIVO', os.environ['VIVO']); raise SystemExit
+
 if MODO == 'brim':
     accion('Quieto', 1); conducir(1.0, rep=True); dg = bpy.context.evaluated_depsgraph_get(); e = falda.evaluated_get(dg); m = e.to_mesh()
     Mc = pb['cadera'].matrix @ rig.data.bones['cadera'].matrix_local.inverted()
@@ -213,7 +267,7 @@ if MODO == 'hoja':
     accion('Sentado', 1)
     mejor = None
     for F in [1.0]:
-        conducir(F, SEAT()); h = holgura(); print('F %.3f holgura %.1f cm' % (F, h * 100))
+        conducir(F, SEAT()); os.environ.get('APOYA') and apoyar(); h = holgura(); print('F %.3f holgura %.1f cm' % (F, h * 100))
         if h >= 0.007 and mejor is None: mejor = F
     F = mejor or 1.0; print('ELEGIDO F', F)
     seat = SEAT(); cx = rig.matrix_world.translation.x
@@ -243,7 +297,7 @@ if MODO == 'hoja':
     fotos.append(foto('cam_tq', (0.75, -1, 0.35), 0.95)); fotos.append(foto('cam_lado', (1, 0, 0.08), 0.95))
     accion('Quieto', 1); os.environ.get('NOCOND') or conducir(F)
     fotos.append(foto('par_tq', (0.75, -1, 0.35), 0.95))
-    accion('Sentado', 1); conducir(F, SEAT()); coj.hide_render = False; cy = (rig.matrix_world @ pb['cadera'].head).y
+    accion('Sentado', 1); conducir(F, SEAT()); os.environ.get('APOYA') and apoyar(); coj.hide_render = False; cy = (rig.matrix_world @ pb['cadera'].head).y
     fotos.append(foto('sent_atras', (0.8, 1, 0.3), SEAT() + 0.35))
     W = 520; hoja = np.ones((2 * W, 4 * W, 4), np.float32)
     for i, f in enumerate(fotos):
