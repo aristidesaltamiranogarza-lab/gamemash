@@ -3,13 +3,16 @@
 #   blender.exe blender/falda_vivo.blend --python blender/falda_panel.py
 # Arriba = bisagra bajo la blusa (+ adelante), Medio = a media falda (+ adelante, - hacia el muslo),
 # Rodilla = doblez a la altura de la rodilla (+ hacia abajo), Largo = acorta la falda desde media falda.
-# "Copiar valores" deja los numeros en el portapapeles para pasarlos al juego.
+# Falda y vestido tienen cada uno sus valores. "Copiar valores" (los de las dos) deja los numeros en el portapapeles para pasarlos al juego.
 import bpy, math
 from mathutils import Vector as V, Quaternion, Euler
 
-ZONAS = [('frente', 'Frente', (0,), 87, 0, 0, 0.7), ('diag', 'Diagonal', (1, 7), 78, 0, 0, 0.75),
-         ('lado', 'Lado', (2, 6), 52, 0, 0, 1.0), ('diag_at', 'Diagonal atras', (3, 5), -26, 0, 0, 0.6),
-         ('atras', 'Atras', (4,), -9, 0, 0, 0.6)]
+ZONAS = [('frente', 'Frente', (0,)), ('diag', 'Diagonal', (1, 7)), ('lado', 'Lado', (2, 6)),
+         ('diag_at', 'Diagonal atras', (3, 5)), ('atras', 'Atras', (4,))]
+# valores de inicio por pieza y zona: arriba, medio, rodilla, largo (los que dejo el usuario el 10 dic)
+INI = {'falda': [(63.75, -3.93, 3.99, 0.7), (66.96, -7.53, -2.16, 0.75), (50.35, 0, 0, 0.97), (-26, 0, 0, 0.6), (-9, 0, 0, 0.6)],
+       'vestido': [(52.3, -9.12, 3.99, 0.7), (53.4, -7.17, 0.78, 0.75), (50.3, 0, 0, 0.97), (-18.9, 22, -24.4, 0.6), (-6.48, 14.4, 1.83, 0.6)]}
+def pz(s): return s.fp_pieza.lower()
 PARAM = [('arriba', 'Arriba', -40, 90), ('medio', 'Medio', -80, 60), ('rodilla', 'Rodilla', -40, 90), ('largo', 'Largo', 0.3, 1.3)]
 
 def gira(rig, nb, ang):
@@ -22,8 +25,8 @@ def gira(rig, nb, ang):
 def aplica(self=None, ctx=None):
     s = (ctx or bpy.context).scene; rig = bpy.data.objects.get('Rig')
     if not rig: return
-    for z, _, ks, *_ in ZONAS:
-        g = lambda p: getattr(s, 'fp_%s_%s' % (z, p))
+    for z, _, ks in ZONAS:
+        g = lambda p: getattr(s, 'fp_%s_%s_%s' % (pz(s), z, p))
         for k in ks:
             gira(rig, 'falda_%d' % k, -g('arriba')); gira(rig, 'faldab_%d' % k, -g('medio')); gira(rig, 'faldac_%d' % k, g('rodilla'))
             b = rig.pose.bones.get('faldab_%d' % k)
@@ -35,9 +38,11 @@ def aplica(self=None, ctx=None):
     rig.update_tag(); (ctx or bpy.context).view_layer.update()
 
 def texto(s):
-    out = ['pieza ' + s.fp_pieza.lower()]
-    for z, et, *_ in ZONAS:
-        out.append('%s: ' % et + ', '.join('%s %.3g' % (p, getattr(s, 'fp_%s_%s' % (z, p))) for p, *_ in PARAM))
+    out = []
+    for q in ('falda', 'vestido'):
+        out.append('pieza ' + q)
+        for z, et, _ in ZONAS:
+            out.append('%s: ' % et + ', '.join('%s %.3g' % (p, getattr(s, 'fp_%s_%s_%s' % (q, z, p))) for p, *_ in PARAM))
     return '\n'.join(out)
 
 class FP_OT_copiar(bpy.types.Operator):
@@ -46,10 +51,11 @@ class FP_OT_copiar(bpy.types.Operator):
         t = texto(ctx.scene); ctx.window_manager.clipboard = t; print(t); self.report({'INFO'}, 'Copiado'); return {'FINISHED'}
 
 class FP_OT_reset(bpy.types.Operator):
-    bl_idname = 'fp.reset'; bl_label = 'Volver a los de inicio'
+    bl_idname = 'fp.reset'; bl_label = 'Volver a los de inicio (esta pieza)'
     def execute(self, ctx):
-        for z, _, ks, a, m, r, l in ZONAS:
-            for p, v in zip(('arriba', 'medio', 'rodilla', 'largo'), (a, m, r, l)): setattr(ctx.scene, 'fp_%s_%s' % (z, p), v)
+        q = pz(ctx.scene)
+        for (z, _, ks), vals in zip(ZONAS, INI[q]):
+            for p, v in zip(('arriba', 'medio', 'rodilla', 'largo'), vals): setattr(ctx.scene, 'fp_%s_%s_%s' % (q, z, p), v)
         return {'FINISHED'}
 
 class FP_PT_falda(bpy.types.Panel):
@@ -57,14 +63,15 @@ class FP_PT_falda(bpy.types.Panel):
     def draw(self, ctx):
         s = ctx.scene; L = self.layout
         r = L.row(); r.prop(s, 'fp_pieza', expand=True); L.prop(s, 'fp_cojin')
-        for z, et, *_ in ZONAS:
+        for z, et, _ in ZONAS:
             c = L.box().column(align=True); c.label(text=et)
-            for p, *_ in PARAM: c.prop(s, 'fp_%s_%s' % (z, p))
+            for p, *_ in PARAM: c.prop(s, 'fp_%s_%s_%s' % (pz(s), z, p))
         L.operator('fp.copiar', icon='COPYDOWN'); L.operator('fp.reset')
 
-for z, et, ks, a, m, r, l in ZONAS:
-    for (p, pe, mn, mx), d in zip(PARAM, (a, m, r, l)):
-        setattr(bpy.types.Scene, 'fp_%s_%s' % (z, p), bpy.props.FloatProperty(name=pe, default=d, min=mn, max=mx, update=aplica))
+for q in INI:
+    for (z, et, ks), vals in zip(ZONAS, INI[q]):
+        for (p, pe, mn, mx), d in zip(PARAM, vals):
+            setattr(bpy.types.Scene, 'fp_%s_%s_%s' % (q, z, p), bpy.props.FloatProperty(name=pe, default=d, min=mn, max=mx, update=aplica))
 bpy.types.Scene.fp_pieza = bpy.props.EnumProperty(items=[('FALDA', 'Falda', ''), ('VESTIDO', 'Vestido', '')], update=aplica)
 bpy.types.Scene.fp_cojin = bpy.props.BoolProperty(name='Cojin', default=True, update=aplica)
 for c in (FP_OT_copiar, FP_OT_reset, FP_PT_falda):
