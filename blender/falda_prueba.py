@@ -8,7 +8,7 @@ ARG = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else ['medir']
 MODO = ARG[0]; PIEZA = ARG[1] if len(ARG) > 1 else 'Abajo_3_M'
 OUT = os.environ.get('OUT', os.path.join(os.environ.get('TEMP', '.'), 'falda'))
 os.makedirs(OUT, exist_ok=True)
-HZ = float(os.environ.get('HZ', '0.97')); HB = float(os.environ.get('HB', '0.90')); N = 8; HEM = 0.52
+HZ = float(os.environ.get('HZ', '0.97')); HB = float(os.environ.get('HB', '0.90')); HC = float(os.environ.get('HC', '0.65')); N = 8; HEM = 0.52
 CF = [1.0, 0.9, 0.65, 0.35, 0.12]          # factor por azimut: frente, diagonal, lado, diag. atras, atras
 rig = bpy.data.objects['Rig']; sc = [s for s in bpy.data.scenes if rig.name in s.objects][0]
 bpy.context.window.scene = sc
@@ -18,9 +18,10 @@ VIS = (['Cojin', 'cam'] + [x for x in os.environ.get('SOLO','').split(',') if x]
 for o in sc.objects:
     if o.type in ('MESH', 'CURVE', 'EMPTY', 'ARMATURE') and o != rig: o.hide_render = o.name not in VIS
 me = falda.data
+RM = me if (VEST or PIEZA == 'Abajo_3_M') else bpy.data.objects['Abajo_3_M'].data   # huesos: de la falda si la pieza no es falda ni vestido
 def ring(z, phi):     # punto del anillo de la falda (malla en reposo) mas cercano a z en direccion phi (0 = frente -y)
     d = V((math.sin(phi), -math.cos(phi), 0))
-    best = max((v.co for v in me.vertices if abs(v.co.z - z) < 0.03), key=lambda c: V((c.x, c.y, 0)).normalized().dot(d) + 0*c.z)
+    best = max((v.co for v in RM.vertices if abs(v.co.z - z) < 0.03), key=lambda c: V((c.x, c.y, 0)).normalized().dot(d) + 0*c.z)
     return best
 # --- huesos
 bpy.context.view_layer.objects.active = rig
@@ -32,18 +33,26 @@ for k in range(N):
     h = ring(HZ, phi); t = ring(HEM if not VEST else 0.50, phi)
     m = ring(HB, phi); out = V((math.sin(phi), -math.cos(phi), 0))
     b = eb.new('falda_%d' % k); b.head = h; b.tail = m; b.parent = eb['cadera']; b.align_roll(out)
-    c = eb.new('faldab_%d' % k); c.head = m; c.tail = t; c.parent = b; c.align_roll(out)
+    q = ring(HC, phi)
+    c = eb.new('faldab_%d' % k); c.head = m; c.tail = q; c.parent = b; c.align_roll(out)
+    d = eb.new('faldac_%d' % k); d.head = q; d.tail = t; d.parent = c; d.align_roll(out)   # rodilla: dobla hacia abajo al sentarse
 bpy.ops.object.mode_set(mode='OBJECT')
 # --- pesos: arriba del anillo, como estaba (sin muslos); del anillo hacia abajo, 2 huesos por azimut
 def pesar(ob, z_hi, z_lo, solo_cadera=False):
     gi = {g.index: g for g in ob.vertex_groups}
     G = [ob.vertex_groups.new(name='falda_%d' % k) for k in range(N)]
     GB = [ob.vertex_groups.new(name='faldab_%d' % k) for k in range(N)]
+    GC = [ob.vertex_groups.new(name='faldac_%d' % k) for k in range(N)]
     cad = ob.vertex_groups.get('cadera') or ob.vertex_groups.new(name='cadera')
     for v in ob.data.vertices:
         z = v.co.z
         if z >= z_hi:
-            if not solo_cadera:   # la cintura de la falda: toda con la cadera (los pesos automaticos le daban pierna)
+            if VEST and not solo_cadera:   # vestido: el cuerpo se queda como estaba, sin muslos ni piernas
+                w = {gi[g.group].name: g.weight for g in v.groups if not gi[g.group].name.startswith(('muslo', 'pierna'))}; tot = sum(w.values())
+                for g in list(v.groups): gi[g.group].remove([v.index])
+                if tot < 1e-4: w, tot = {'cadera': 1.0}, 1.0
+                for n, x in w.items(): ob.vertex_groups[n].add([v.index], x / tot, 'REPLACE')
+            elif not solo_cadera:   # la cintura de la falda: toda con la cadera (los pesos automaticos le daban pierna)
                 for g in list(v.groups): gi[g.group].remove([v.index])
                 cad.add([v.index], 1.0, 'REPLACE')
             continue
@@ -61,7 +70,7 @@ def pesar(ob, z_hi, z_lo, solo_cadera=False):
             if w * (1 - t) > 1e-4: ob.vertex_groups[n].add([v.index], w / tot * (1 - t), 'REPLACE')
         if not viejo and t < 1: cad.add([v.index], 1 - t, 'REPLACE')
         phi = math.atan2(v.co.x, -v.co.y) % (2 * math.pi); s = phi / (2 * math.pi / N); k0 = int(s) % N; f = s - int(s)
-        GG = GB if z <= HB + 0.005 else G
+        GG = GC if z <= HC + 0.005 else GB if z <= HB + 0.005 else G
         GG[k0].add([v.index], t * (1 - f), 'REPLACE'); GG[(k0 + 1) % N].add([v.index], t * f, 'REPLACE')
 if not os.environ.get('NOPESO'): pesar(falda, HZ + 0.03, HZ - 0.005)
 def cintura(ob, z0=1.08, z1=0.96):
@@ -79,13 +88,14 @@ if not os.environ.get('NOFADE'): cintura(bpy.data.objects['Arriba_3_M'])
 if not VEST and not os.environ.get('NOBLUSA'): pesar(bpy.data.objects['Arriba_3_M'], HZ + float(os.environ.get('BZ', '0.09')), HZ - 0.005, True)
 # --- conductor (lo que ira en c_avatar.js): angulo por hueso desde el giro de cada muslo respecto a la cadera
 pb = rig.pose.bones
-for k in range(N): pb['falda_%d' % k].rotation_mode = pb['faldab_%d' % k].rotation_mode = 'QUATERNION'
+for k in range(N): pb['falda_%d' % k].rotation_mode = pb['faldab_%d' % k].rotation_mode = pb['faldac_%d' % k].rotation_mode = 'QUATERNION'
 def pitch(lado):      # cuanto se fue el muslo al frente (+) o atras (-), en grados, en el espacio de la cadera
     c = pb['cadera'].matrix.to_3x3(); m = pb['muslo_' + lado]
     t = c.inverted() @ (m.tail - m.head).normalized()       # en cadera: -z abajo? cadera apunta +z (arriba)
     # cadera: y local = arriba del cuerpo; ejes de pose de hueso: y a lo largo. usar mundo del rig con la rotacion de cadera
     return t
 EXP = float(os.environ.get('EXP', '2'))
+CK = [float(x) for x in os.environ.get('CK', '0.85,0.8,0.45,0,0').split(',')]   # doblez en la rodilla al sentarse
 CF = [float(x) for x in os.environ.get('CF', '1,0.95,0.85,0.35,0').split(',')]   # frente..atras: cuanto sigue al muslo
 def conducir(F=0.95, seat=None, rep=False):
     # cada hueso gira sobre el eje X de la cadera (adelante/atras), como las piernas: la falda las acompana sin abrirse en disco
@@ -104,14 +114,16 @@ def conducir(F=0.95, seat=None, rep=False):
         a = (CF[az] * cur(max(0.0, A)) - CF[4 - az] * cur(max(0.0, -A))) * F
         T = (CF[az] * max(0.0, A) - CF[4 - az] * max(0.0, -A))      # total: sigue al muslo
         a = max(-88.0, min(88.0, a)); T = max(-88.0, min(88.0, T))
-        for nb, ang in (('falda_%d' % k, a), ('faldab_%d' % k, T - a)):
+        kk = CK[az] * cur(max(0.0, A)) * F
+        for nb, ang in (('falda_%d' % k, a), ('faldab_%d' % k, T - a), ('faldac_%d' % k, -kk)):
             b = pb[nb]; ax = rig.data.bones[nb].matrix_local.to_3x3().inverted() @ V((1, 0, 0))
             b.rotation_quaternion = Quaternion(ax, math.radians(-ang)); b.scale = (1, 1, 1)
-        out.append((round(a), round(T - a)))
+        out.append((round(a), round(T - a), round(kk)))
     bpy.context.view_layer.update()
     if seat is not None:
         for k in range(N):
-            b = pb['faldab_%d' % k]; hz = (rig.matrix_world @ b.head).z; tz = (rig.matrix_world @ b.tail).z
+            if min(k, N - k) < 2: continue   # el frente cuelga delante del cojin
+            b = pb['faldab_%d' % k]; hz = (rig.matrix_world @ b.head).z; tz = (rig.matrix_world @ pb['faldac_%d' % k].tail).z
             if tz < seat + 0.05 and hz - tz > 1e-3:
                 b.scale = (1, max(0.3, (hz - seat - 0.05) / (hz - tz)), 1)
         bpy.context.view_layer.update()
