@@ -10,8 +10,8 @@ from mathutils import Vector as V, Quaternion, Euler
 ZONAS = [('frente', 'Frente', (0,)), ('diag', 'Diagonal', (1, 7)), ('lado', 'Lado', (2, 6)),
          ('diag_at', 'Diagonal atras', (3, 5)), ('atras', 'Atras', (4,))]
 # valores de inicio por pieza y zona: arriba, medio, rodilla, largo (los que dejo el usuario el 10 dic)
-INI = {'falda': [(63.75, -3.93, 3.99, 0.7), (66.96, -7.53, -2.16, 0.75), (50.35, 0, 0, 0.97), (-26, 0, 0, 0.6), (-9, 0, 0, 0.6)],
-       'vestido': [(52.3, -9.12, 3.99, 0.7), (53.4, -7.17, 0.78, 0.75), (50.3, 0, 0, 0.97), (-18.9, 22, -24.4, 0.6), (-6.48, 14.4, 1.83, 0.6)]}
+INI = {'falda': [(63.8, -3.93, 3.99, 0.7), (67, -7.53, -2.16, 0.75), (50.3, 0, 0, 0.97), (-26, 0, 0, 0.6), (-9, 0, 0, 0.6)],
+       'vestido': [(52.3, -9.12, 3.99, 0.7), (53.4, -7.17, 0.78, 0.75), (50.3, 0, 0, 0.97), (-18.9, 22, -24.7, 0.6), (-6.48, 14.4, 1.83, 0.6)]}
 def pz(s): return s.fp_pieza.lower()
 PARAM = [('arriba', 'Arriba', -40, 90), ('medio', 'Medio', -80, 60), ('rodilla', 'Rodilla', -40, 90), ('largo', 'Largo', 0.3, 1.3)]
 
