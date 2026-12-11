@@ -370,6 +370,46 @@ for suf, ob in partes.items():
             for v in ob.data.vertices: _isl.setdefault(_r(v.index), []).append(v)
             for vs in _isl.values(): (gI if sum(v.co.x for v in vs) > 0 else gD).add([v.index for v in vs], 1.0, 'REPLACE')
 for b in ad.bones: b.use_deform = b.name != 'raiz'
+# ---------- falda y vestido sentados (ANIMACION.md lote 3; probado con falda_prueba.py / falda_panel.py) ----------
+# 3 anillos de 8 huesos: falda_k (bisagra FALDA_H[0], bajo la blusa), faldab_k (FALDA_H[1]) y faldac_k (FALDA_H[2], rodilla).
+# k = 0 frente, sube hacia la izquierda (+x). c_avatar.js los gira sobre el eje X de la cadera.
+_FS = [s for s in partes if CL[s] == 'Falda']
+if _FS:
+    HZ, HB, HC, HEM = K.get('FALDA_H', (0.97, 0.90, 0.65, 0.52)); NF = 8
+    _fm = partes[sorted(_FS, key=lambda s: not s.endswith('_M'))[0]].data
+    def _anillo(z, phi):
+        d = V((math.sin(phi), -math.cos(phi), 0))
+        return max((v.co.copy() for v in _fm.vertices if abs(v.co.z - z) < 0.03), key=lambda c: V((c.x, c.y, 0)).normalized().dot(d))
+    for o in bpy.context.selected_objects: o.select_set(False)
+    arm.select_set(True); bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT')
+    for k in range(NF):
+        phi = 2 * math.pi * k / NF; afuera = V((math.sin(phi), -math.cos(phi), 0)); pa = 'cadera'
+        for nm, z0, z1 in (('falda_%d', HZ, HB), ('faldab_%d', HB, HC), ('faldac_%d', HC, HEM)):
+            eb = ad.edit_bones.new(nm % k); eb.head = _anillo(z0, phi); eb.tail = _anillo(z1, phi); eb.align_roll(afuera)
+            eb.parent = ad.edit_bones[pa]; pa = nm % k
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for pb in arm.pose.bones: pb.rotation_mode = 'QUATERNION'
+    def falda_huesos(ob, vest):
+        gi = {g.index: g.name for g in ob.vertex_groups}
+        G = {nm % k: (ob.vertex_groups.get(nm % k) or ob.vertex_groups.new(name=nm % k)) for nm in ('falda_%d', 'faldab_%d', 'faldac_%d') for k in range(NF)}
+        cad = ob.vertex_groups.get('cadera') or ob.vertex_groups.new(name='cadera')
+        z_hi = 0.995 if vest else HZ + 0.03; z_lo = HZ - 0.005
+        for v in ob.data.vertices:
+            z = v.co.z
+            viejo = {gi[g.group]: g.weight for g in v.groups if not gi[g.group].startswith(('muslo', 'pierna'))}
+            for g in list(v.groups): ob.vertex_groups[gi[g.group]].remove([v.index])
+            if z >= z_hi and not vest: viejo = {'cadera': 1.0}   # cintura: toda con la cadera (los pesos automaticos le daban pierna)
+            if sum(viejo.values()) < 1e-6: viejo = {'cadera': 1.0}
+            t = 0.0 if z >= z_hi else 1.0 if z <= z_lo else (z_hi - z) / (z_hi - z_lo)
+            tot = sum(viejo.values())
+            for n, w in viejo.items():
+                if w / tot * (1 - t) > 1e-4: ob.vertex_groups[n].add([v.index], w / tot * (1 - t), 'REPLACE')
+            if t <= 0: continue
+            s = (math.atan2(v.co.x, -v.co.y) % (2 * math.pi)) / (2 * math.pi / NF); k0 = int(s) % NF; f = s - int(s)
+            nm = 'faldac_%d' if z <= HC + 0.005 else 'faldab_%d' if z <= HB + 0.005 else 'falda_%d'
+            G[nm % k0].add([v.index], t * (1 - f), 'REPLACE'); G[nm % ((k0 + 1) % NF)].add([v.index], t * f, 'REPLACE')
+    for suf, ob in partes.items():
+        if CL[suf] in ('Falda', 'Vestido'): falda_huesos(ob, CL[suf] == 'Vestido')
 grupos = {}
 def pieza_de(suf): return PZ[suf]
 for suf, ob in partes.items(): grupos.setdefault(pieza_de(suf), []).append(ob)

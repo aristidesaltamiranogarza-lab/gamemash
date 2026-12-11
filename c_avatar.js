@@ -5,7 +5,7 @@
 // 5 playera, 6 chamarra, 7 vestido solo M), d abajo (1 pantalón, 2 short, 3 falda solo M, 4 cargo), o ojos 1–5; tras el guion, índices base 36
 // en las paletas: pelo, piel, arriba, abajo. Lo que venga mal se cambia por el valor por defecto.
 (function(){
-const URL_GLB=new URL('modelos/personaje/chibi.glb?v=15',location.href).href;
+const URL_GLB=new URL('modelos/personaje/chibi.glb?v=16',location.href).href;
 // animaciones de cuerpo completo (blender/anim_retarget.py, Universal Animation Library CC0): Quieto y Camina se mezclan por código
 // encima de la pose (CAPA); si no carga, se usa el respiro y el paso hechos a mano
 const URL_ANIM=new URL('modelos/personaje/anim.glb?v=3',location.href).href,CAPA=['Quieto','Camina','Trota','Sentarse','Sentado','Levantarse'];   // ?v: subir al cambiar el GLB (se guarda en caché un año)
@@ -36,7 +36,8 @@ function azar(s){const r=n=>1+(Math.random()*n|0),u=l=>l[Math.random()*l.length|
 
 // ---------- carga única ----------
 let baseP=null,alto=2.6;
-function listo(){return baseP||(baseP=Promise.all([CGLB.cargador(),CGLB.mod('utils/SkeletonUtils.js')]).then(([L,SU])=>Promise.all([new Promise((ok,mal)=>L.load(URL_GLB,ok,null,mal)),new Promise(ok=>L.load(URL_ANIM,ok,null,e=>{console.warn('[AV] sin anim.glb',e);ok(null)}))]).then(([g,an])=>{if(an)g.animations=g.animations.concat(an.animations.filter(c=>CAPA.includes(c.name)));return {g,SU}})).then(({g,SU})=>{
+function listo(){return baseP||(baseP=Promise.all([CGLB.cargador(),CGLB.mod('utils/SkeletonUtils.js')]).then(([L,SU])=>Promise.all([new Promise((ok,mal)=>L.load(URL_GLB,ok,null,mal)),new Promise(ok=>L.load(URL_ANIM,ok,null,e=>{console.warn('[AV] sin anim.glb',e);ok(null)}))]).then(([g,an])=>{if(an)g.animations=g.animations.concat(an.animations.filter(c=>CAPA.includes(c.name)));for(const c of g.animations)c.tracks=c.tracks.filter(t=>!/^falda/.test(t.name));   // la falda la mueve AVFALDA (c_av_falda.js), no los clips
+return {g,SU}})).then(({g,SU})=>{
  const clips={};
  for(const c of g.animations){let tr;
   if(/^(Agarre|Amartilla)_[ID]$/.test(c.name)){const l=c.name.slice(-1);tr=c.tracks.filter(t=>{const m=t.name.match(DEDOS);return m&&m[2]===l})}
@@ -103,12 +104,12 @@ function upd(p,dt){const u=p.userData.av;if(u.cara)AVCARA.upd(p,u,dt);if(u.toc)f
  pesa(u,dt);u.mixer.update(dt);const m=u.mov,ob=quieto(u)?Math.max(0,1-(m&&m.dn||0)):0;
  u.ti=(u.ti||Math.random()*30)+dt;u.idl=(u.idl||0)+(ob-(u.idl||0))*Math.min(1,dt*6);
  const un=u.unos&&u.unos.length;
- if(!u.sentado&&!u.tran&&!u.mov&&!u.ges&&!un&&u.idl<.002){u.toc=null;if(u.post)u.post(dt);return}
+ if(!u.sentado&&!u.tran&&!u.mov&&!u.ges&&!un&&u.idl<.002){u.toc=null;if(window.AVFALDA)AVFALDA.upd(p,u);if(u.post)u.post(dt);return}
  if(!u.toc){u.toc=new Map();for(const n of HM){const b=p.getObjectByName(n);if(b)u.toc.set(b,new THREE.Quaternion())}}
  for(const [b,q] of u.toc)q.copy(b.quaternion);
  if(u.capa){if(!u.tocP){const b=p.getObjectByName('cadera');u.tocP=b&&[b,new THREE.Vector3()]}if(u.tocP)u.tocP[1].copy(u.tocP[0].position)}
  if(u.capa&&u.capa.Sentado)sit(u,dt);else if(u.sentado)for(const l of 'ID'){const m=u.hueso['muslo_'+l],r=u.hueso['pierna_'+l];if(m)m.quaternion.multiply(QR);if(r)r.quaternion.multiply(QS)}
- if(u.mov||u.idl>=.002)mov(p,u);if(u.ges)ges(p,u);if(un&&window.AVG)AVG.upd(p,u,dt);if(u.post)u.post(dt)}
+ if(u.mov||u.idl>=.002)mov(p,u);if(u.ges)ges(p,u);if(un&&window.AVG)AVG.upd(p,u,dt);if(window.AVFALDA)AVFALDA.upd(p,u);if(u.post)u.post(dt)}
 // parado en 'Reposo' (sin sentar ni bailar) respira: pecho y hombros suben, se mece un poco, ladea la cabeza y de vez en cuando voltea;
 // Los brazos se acercan al cuerpo (la pose de Blender los trae abiertos 24°), un poco al frente y con el codo flojo; eso se queda
 // al caminar y el resto se apaga (u.idl, 0–1, con fundido, solo baja al sentarse o bailar). Cada personaje con su propia fase.
