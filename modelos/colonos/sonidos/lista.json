@@ -1,8 +1,7 @@
 {
  "camino": [
-  "poblado_1.mp3",
-  "poblado_2.mp3",
-  "poblado_3.mp3"
+  "camino_1.mp3",
+  "camino_2.mp3"
  ],
  "carta": "carta.mp3",
  "ciudad": "ciudad.mp3",
@@ -41,5 +40,20 @@
   "voltea_1.mp3",
   "voltea_2.mp3"
  ],
- "mar": "mar.mp3"
+ "mar": "mar.mp3",
+ "barco": [
+  "barco_1.mp3",
+  "barco_2.mp3"
+ ],
+ "zarpa": [
+  "zarpa_1.mp3",
+  "zarpa_2.mp3"
+ ],
+ "niebla": "niebla.mp3",
+ "isla": "isla.mp3",
+ "pirata": "pirata.mp3",
+ "oro": [
+  "oro_1.mp3",
+  "oro_2.mp3"
+ ]
 }

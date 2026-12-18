@@ -36,8 +36,8 @@ Generarlas con un generador de efectos de sonido (por ejemplo ElevenLabs Sound E
 | error | Algo no se puede | 0.3 s | 1 | Soft muted double wooden knock, gentle negative cue |
 | gana | Alguien gana | 3 s | 1 | Short joyful folk fanfare on marimba, acoustic guitar strum and soft hand percussion, ends on a warm major chord |
 
-## Faltan (18 dic 2026)
-camino hoy usa los de poblado. Lo de Navegantes (paso 5 de COLONOS_NAVEGANTES.md) todavía no existe; COSND tendrá que llamar estas claves.
+## Navegantes y camino (hechos 18 dic 2026, ElevenLabs sfx v3)
+Ya en lista.json. barco y pirata suenan al caer en 3D (c_colonos3d.js); zarpa, niebla, isla, pirata y oro desde el registro (c_colonos_fx.js). niebla va a −9 dB.
 | Clave | Cuándo suena | Duración | Variantes | Texto para el generador |
 |---|---|---|---|---|
 | camino | Pones un camino | 0.35 s | 2 | Thin wooden stick laid down on a wooden game board, light click and short slide |

@@ -29,6 +29,12 @@ const SINT={
  juega_v(t){this.medalla(t)},
  toque(t){sopla(t,.025,3800,3,'bandpass',.16)},
  error(t){madera(t,150,.35);madera(t+.09,130,.3)},
+ barco(t){madera(t,190,.6);sopla(t+.03,.2,[700,300],1,'lowpass',.22)},
+ zarpa(t){sopla(t,.5,[400,1400],.8,'bandpass',.25);sopla(t+.2,.3,[1200,500],1,'lowpass',.18)},
+ niebla(t){sopla(t,1.2,[300,1500],.6,'bandpass',.12)},
+ isla(t){tono(t,880,1,.12,'sine',[[2.76,.2]]);tono(t+.35,880,1,.09,'sine',[[2.76,.2]])},
+ pirata(t){madera(t,140,.7);tono(t+.1,[110,80],.4,.25,'sine')},
+ oro(t){for(let i=0;i<4;i++)tono(t+i*.06+Math.random()*.02,3000+Math.random()*900,.15,.06,'sine',[[1.6,.4]])},
  gana(t){[523.25,659.25,783.99,1046.5].forEach((f,i)=>marimba(t+i*.12,f,.24,.6));[523.25,659.25,783.99].forEach(f=>tono(t+.55,f,1.6,.1,'triangle'))}};
 // cobra: la grabación también sube de tono carta por carta; el mar de fondo es sonidos/mar.mp3
 window.COSND=SND.crea('modelos/colonos/sonidos/',SINT,{amb:'mar',ambVol:.09,pre(n,o){if(n==='cobra'&&o.i)o.r=Math.pow(2,[0,2,4,7,9,12,14,16,19,21][Math.min(9,o.i)]/12)}});

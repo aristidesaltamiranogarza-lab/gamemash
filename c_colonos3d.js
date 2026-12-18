@@ -177,7 +177,7 @@ function pzSync(G,me){const g=D.geo(G.hx),vivo=new Set(),nuevas=pzN++>0;if((G.ex
  if(window.CO3P&&!CO3P.ok&&CO3P.on()){const pr=CO3P.baja();if(pr&&!pr._co){pr._co=1;pr.then(ok=>{if(ok&&G0&&IS){pzSync(G0,me0);spKey='';dirty=4}})}}   // las piezas de Blender llegan después: se cambian en su lugar
  G.eo.forEach((k,e)=>{if(k<0)return;const key='e'+e;vivo.add(key);let p=piezas.get(key);const p0=p;if(p&&p.userData.k===k&&p.userData.n===nP()&&p.userData.w===G.et[e])return;if(p)tbl.remove(p);
   const E=g.E[e],A=g.V[E.v[0]],B=g.V[E.v[1]],bt=G.et[e]=='b',own=v=>G.vo[v]===k||g.V[v].e.some(e2=>e2!==e&&G.eo[e2]===k),st=own(E.v[1])&&!own(E.v[0])?B:A;p=bt?K.piezaB(pc(k)):pzN0('c',pc(k));p.scale.setScalar(HS);p.position.set(wx(E),bt?YW:YT,wz(E));p.rotation.y=-Math.atan2(B.y-A.y,B.x-A.x);
-  p.userData={k,e,n:nP(),w:G.et[e]};tbl.add(p);piezas.set(key,p);if(nuevas&&!(p0&&p0.userData.k===k))bt?cae(p):cae(p,0,'c',v3(wx(st),YT,wz(st)))});
+  p.userData={k,e,n:nP(),w:G.et[e]};tbl.add(p);piezas.set(key,p);if(nuevas&&!(p0&&p0.userData.k===k))bt?cae(p,0,'b'):cae(p,0,'c',v3(wx(st),YT,wz(st)))});
  G.vo.forEach((k,v)=>{if(k<0)return;const key='v'+v,t=G.vt[v]=='u'?'u':'p';vivo.add(key);let p=piezas.get(key);const p0=p;if(p&&p.userData.k===k&&p.userData.t===t&&p.userData.n===nP())return;
   const sube=nuevas&&p0&&p0.userData.k===k&&p0.userData.t==='p'&&t==='u'&&!RMo();if(p){if(sube){const o=p0;anim.push({ty:'hunde',o,t0:performance.now(),dur:240,s0:o.scale.clone(),y0:o.position.y,fin:()=>tbl&&tbl.remove(o)})}else tbl.remove(p)}   // el poblado se hunde
   p=pzN0(t,pc(k));p.scale.setScalar(HS*(t=='u'&&!nP()?1.05:1));p.position.set(wx(g.V[v]),YT,wz(g.V[v]));p.rotation.y=((v*37)%11-5)*.035;p.userData={k,t,v,n:nP()};tbl.add(p);piezas.set(key,p);if(sube)cae(p,0,'uc');else if(nuevas&&!(p0&&p0.userData.k===k&&p0.userData.t===t))cae(p)});
@@ -186,7 +186,7 @@ function pzSync(G,me){const g=D.geo(G.hx),vivo=new Set(),nuevas=pzN++>0;if((G.ex
   if(robAt!==G.rob){if(robAt>=0&&!RMo()){for(let q=anim.length-1;q>=0;q--)if(anim[q].o===rob)anim.splice(q,1);anim.push({ty:'salta',o:rob,t0:performance.now(),dur:980,a:rob.position.clone(),b:v3(x,YT,z),s:v3(HS,HS,HS),r0:rob.rotation.y,pol:1,h:G.rob})}else rob.position.set(x,YT,z);robAt=G.rob}rob.visible=true}
  else if(rob)rob.visible=false;
  if(G.pir>=0&&G.hx[G.pir]){const h=g.H[G.pir];if(!pir){pir=K.pirata();pir.scale.setScalar(HS);tbl.add(pir);pirAt=-1}
-  if(pirAt!==G.pir){const b=v3(wx(h),YW,wz(h));pir.position.copy(b);if(pirAt>=0)cae(pir);pirAt=G.pir}pir.visible=true}
+  if(pirAt!==G.pir){const b=v3(wx(h),YW,wz(h));pir.position.copy(b);if(pirAt>=0)cae(pir,0,'p');pirAt=G.pir}pir.visible=true}
  else if(pir)pir.visible=false;
  IS.tierra.forEach((T,i)=>{if(T){T.base=i===G.rob?.75:1;if(!rollS)T.mat.color.setScalar(T.base)}});
  // tus números: borde de tu color sobre la cara de la ficha (dos con ciudad); va encima, el terreno no lo tapa
@@ -238,7 +238,7 @@ function tira(a,b,k){if(!IS||!mesa)return null;const i=seatDe(k),A=i?mesa.asient
 const oBack=u=>1+2.7*Math.pow(u-1,3)+1.7*Math.pow(u-1,2),alto=u=>u<.72?1-(u/.72)*(u/.72):.12*Math.sin((u-.72)/.28*PI);
 function step(now){if(window.CO3J)CO3J.step(now);for(let i=anim.length-1;i>=0;i--){const a=anim[i],u=Math.min(1,(now-a.t0)/a.dur);if(u<0)continue;const o=a.o;
   if(a.ty=='cae'){if(u<.48){const q=u/.48;o.position.y=a.y1+(a.y0-a.y1)*(1-q*q);o.scale.set(a.s.x*.9,a.s.y*1.12,a.s.z*.9)}
-   else{if(a.pol){a.pol=0;o.position.y=a.y1;polvo(o.position.x,o.position.z,.42);sacude(.005);snd(a.w==='u'?'ciudad':'poblado')}const q=(u-.48)/.52,b=Math.exp(-q*4.5)*Math.cos(q*PI*3);o.scale.set(a.s.x*(1+.15*b),a.s.y*(1-.24*b),a.s.z*(1+.15*b))}}
+   else{if(a.pol){a.pol=0;o.position.y=a.y1;polvo(o.position.x,o.position.z,.42);sacude(.005);if(a.w!=='p')snd(a.w==='u'?'ciudad':a.w==='b'?'barco':'poblado')}const q=(u-.48)/.52,b=Math.exp(-q*4.5)*Math.cos(q*PI*3);o.scale.set(a.s.x*(1+.15*b),a.s.y*(1-.24*b),a.s.z*(1+.15*b))}}
   else if(a.ty=='crece'){const f=Math.max(.001,oBack(u));o.scale.x=a.s.x*f;if(a.a){o.position.x=a.a.x+(a.m.x-a.a.x)*f;o.position.z=a.a.z+(a.m.z-a.a.z)*f}o.position.y=YT+Math.sin(PI*Math.min(1,u*1.2))*.04;
    if(a.pol&&u>.8){a.pol=0;const x=a.a?2*a.m.x-a.a.x:o.position.x,z=a.a?2*a.m.z-a.a.z:o.position.z;polvo(x,z,.2);snd('camino')}}   // polvo pequeño en la punta
   else if(a.ty=='onda'){o.position.y=.16*Math.sin(PI*u);o.scale.y=1+.12*Math.sin(PI*u)}
