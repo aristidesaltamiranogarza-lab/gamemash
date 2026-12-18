@@ -134,6 +134,8 @@ function cae(p,dl,w,st){if(RMo())return;const t0=performance.now()+(dl||0),s=p.s
  if(w==='c'){p.scale.x=.001;const m=p.position.clone();if(st){p.position.x=st.x;p.position.z=st.z}anim.push({ty:'crece',o:p,t0,dur:260,s,pol:1,a:st,m});return}   // el camino crece desde el extremo que ya era tuyo
  if(w==='uc'){p.scale.setScalar(.001);anim.push({ty:'brota',o:p,t0:t0+170,dur:560,s,pol:1});return}   // la ciudad brota donde se hundió el poblado
  const y1=p.position.y;p.position.y=y1+1.6;anim.push({ty:'cae',o:p,t0,dur:680,y0:y1+1.6,y1,s,pol:1,w})}   // poblado y ciudad caen, se aplastan y rebotan
+// barco y pirata navegan: giran hacia donde van, se mecen y llegan con el giro final (r1); r0 = giro de salida
+function navega(o,a,b,r1,r0){for(let q=anim.length-1;q>=0;q--)if(anim[q].o===o)anim.splice(q,1);r0=r0??o.rotation.y;const nr=(r,t)=>{while(r-t>PI/2)r-=PI;while(t-r>PI/2)r+=PI;return r};r1=nr(r1,r0);o.rotation.y=r0;o.position.copy(a);anim.push({ty:'navega',o,t0:performance.now(),dur:Math.min(1400,700+a.distanceTo(b)*160),a,b,r0,r1})}
 // polvo al asentar: un aro que se abre y bolitas que salen rodando
 function polvo(x,z,r){if(RMo()||!tbl)return;const m=new THREE.Mesh(CO3.GR||(CO3.GR=new THREE.RingGeometry(.72,1,36)),new THREE.MeshBasicMaterial({color:'#F4E6CC',transparent:true,opacity:.5,depthWrite:false}));
  m.rotation.x=-PI/2;m.position.set(x,YT+.015,z);m.scale.setScalar(.05);tbl.add(m);const sp=[];
@@ -170,14 +172,14 @@ const nP=()=>window.CO3P&&CO3P.ok&&CO3P.on()?1:0,pzN0=(w,c)=>(nP()&&CO3P.pieza(w
 function retile(G){if(!IS)return;let n=0;G.hx.forEach((h,i)=>{const T=IS.tierra[i];if(T?T.t===h.t&&T.n===h.n:h.t===D.MAR)return;
  if(T){if(T.niebla&&window.CO3N)CO3N.vete(T.g);else{IS.g.remove(T.g);T.g.children[0].geometry.dispose()}}const N=h.t===D.MAR?null:K.terreno(h,i);IS.tierra[i]=N;n++;if(!N)return;N.t=h.t;N.n=h.n;
  const p=D.geo(G.hx).H[i];N.g.position.set(p.x-IS.c[0],0,p.y-IS.c[1]);N.x0=N.g.position.x;N.base=1;IS.g.add(N.g);
- cae(N.g,60)});
+ cae(N.g,550,'h');const fn=N.g.children[1];if(fn&&fn.isMesh&&fn.geometry.type==='CircleGeometry'&&!RMo()){fn.userData.y1=fn.userData.y1??fn.position.y;fn.visible=false;anim.push({ty:'ficha',o:fn,t0:performance.now()+1000,dur:420,y1:fn.userData.y1,fin(){fn.visible=true}})}});
  if(n&&window.CO3A){const re=()=>{if(IS&&G0&&CO3A.pon(IS,G0,re))dirty=4};CO3A.pon(IS,G,re)}if(n)dirty=4}
 const YW=.125*HS;   // el agua (Z_AGUA de la isla): ahí flotan barcos y pirata
 function pzSync(G,me){const g=D.geo(G.hx),vivo=new Set(),nuevas=pzN++>0;if((G.ex||[]).includes('nav'))retile(G);
  if(window.CO3P&&!CO3P.ok&&CO3P.on()){const pr=CO3P.baja();if(pr&&!pr._co){pr._co=1;pr.then(ok=>{if(ok&&G0&&IS){pzSync(G0,me0);spKey='';dirty=4}})}}   // las piezas de Blender llegan después: se cambian en su lugar
  G.eo.forEach((k,e)=>{if(k<0)return;const key='e'+e;vivo.add(key);let p=piezas.get(key);const p0=p;if(p&&p.userData.k===k&&p.userData.n===nP()&&p.userData.w===G.et[e])return;if(p)tbl.remove(p);
   const E=g.E[e],A=g.V[E.v[0]],B=g.V[E.v[1]],bt=G.et[e]=='b',own=v=>G.vo[v]===k||g.V[v].e.some(e2=>e2!==e&&G.eo[e2]===k),st=own(E.v[1])&&!own(E.v[0])?B:A;p=bt?K.piezaB(pc(k)):pzN0('c',pc(k));p.scale.setScalar(HS);p.position.set(wx(E),bt?YW:YT,wz(E));p.rotation.y=-Math.atan2(B.y-A.y,B.x-A.x);
-  p.userData={k,e,n:nP(),w:G.et[e]};tbl.add(p);piezas.set(key,p);if(nuevas&&!(p0&&p0.userData.k===k))bt?cae(p,0,'b'):cae(p,0,'c',v3(wx(st),YT,wz(st)))});
+  p.userData={k,e,n:nP(),w:G.et[e]};tbl.add(p);piezas.set(key,p);if(nuevas&&!(p0&&p0.userData.k===k))bt?((mv=>mv&&g.E[mv.de]&&!RMo()?navega(p,v3(wx(g.E[mv.de]),YW,wz(g.E[mv.de])),p.position.clone(),p.rotation.y,-Math.atan2(g.V[g.E[mv.de].v[1]].y-g.V[g.E[mv.de].v[0]].y,g.V[g.E[mv.de].v[1]].x-g.V[g.E[mv.de].v[0]].x)):cae(p,0,'b'))((G.log||[]).slice(-4).find(x=>x.t=='mueve'&&x.at===e))):cae(p,0,'c',v3(wx(st),YT,wz(st)))});
  G.vo.forEach((k,v)=>{if(k<0)return;const key='v'+v,t=G.vt[v]=='u'?'u':'p';vivo.add(key);let p=piezas.get(key);const p0=p;if(p&&p.userData.k===k&&p.userData.t===t&&p.userData.n===nP())return;
   const sube=nuevas&&p0&&p0.userData.k===k&&p0.userData.t==='p'&&t==='u'&&!RMo();if(p){if(sube){const o=p0;anim.push({ty:'hunde',o,t0:performance.now(),dur:240,s0:o.scale.clone(),y0:o.position.y,fin:()=>tbl&&tbl.remove(o)})}else tbl.remove(p)}   // el poblado se hunde
   p=pzN0(t,pc(k));p.scale.setScalar(HS*(t=='u'&&!nP()?1.05:1));p.position.set(wx(g.V[v]),YT,wz(g.V[v]));p.rotation.y=((v*37)%11-5)*.035;p.userData={k,t,v,n:nP()};tbl.add(p);piezas.set(key,p);if(sube)cae(p,0,'uc');else if(nuevas&&!(p0&&p0.userData.k===k&&p0.userData.t===t))cae(p)});
@@ -186,7 +188,7 @@ function pzSync(G,me){const g=D.geo(G.hx),vivo=new Set(),nuevas=pzN++>0;if((G.ex
   if(robAt!==G.rob){if(robAt>=0&&!RMo()){for(let q=anim.length-1;q>=0;q--)if(anim[q].o===rob)anim.splice(q,1);anim.push({ty:'salta',o:rob,t0:performance.now(),dur:980,a:rob.position.clone(),b:v3(x,YT,z),s:v3(HS,HS,HS),r0:rob.rotation.y,pol:1,h:G.rob})}else rob.position.set(x,YT,z);robAt=G.rob}rob.visible=true}
  else if(rob)rob.visible=false;
  if(G.pir>=0&&G.hx[G.pir]){const h=g.H[G.pir];if(!pir){pir=K.pirata();pir.scale.setScalar(HS);tbl.add(pir);pirAt=-1}
-  if(pirAt!==G.pir){const b=v3(wx(h),YW,wz(h));pir.position.copy(b);if(pirAt>=0)cae(pir,0,'p');pirAt=G.pir}pir.visible=true}
+  if(pirAt!==G.pir){const b=v3(wx(h),YW,wz(h));if(pirAt>=0&&!RMo())navega(pir,pir.position.clone(),b,-Math.atan2(b.z-pir.position.z,b.x-pir.position.x));else pir.position.copy(b);pirAt=G.pir}pir.visible=true}
  else if(pir)pir.visible=false;
  IS.tierra.forEach((T,i)=>{if(T){T.base=i===G.rob?.75:1;if(!rollS)T.mat.color.setScalar(T.base)}});
  // tus números: borde de tu color sobre la cara de la ficha (dos con ciudad); va encima, el terreno no lo tapa
@@ -238,7 +240,7 @@ function tira(a,b,k){if(!IS||!mesa)return null;const i=seatDe(k),A=i?mesa.asient
 const oBack=u=>1+2.7*Math.pow(u-1,3)+1.7*Math.pow(u-1,2),alto=u=>u<.72?1-(u/.72)*(u/.72):.12*Math.sin((u-.72)/.28*PI);
 function step(now){if(window.CO3J)CO3J.step(now);for(let i=anim.length-1;i>=0;i--){const a=anim[i],u=Math.min(1,(now-a.t0)/a.dur);if(u<0)continue;const o=a.o;
   if(a.ty=='cae'){if(u<.48){const q=u/.48;o.position.y=a.y1+(a.y0-a.y1)*(1-q*q);o.scale.set(a.s.x*.9,a.s.y*1.12,a.s.z*.9)}
-   else{if(a.pol){a.pol=0;o.position.y=a.y1;polvo(o.position.x,o.position.z,.42);sacude(.005);if(a.w!=='p')snd(a.w==='u'?'ciudad':a.w==='b'?'barco':'poblado')}const q=(u-.48)/.52,b=Math.exp(-q*4.5)*Math.cos(q*PI*3);o.scale.set(a.s.x*(1+.15*b),a.s.y*(1-.24*b),a.s.z*(1+.15*b))}}
+   else{if(a.pol){a.pol=0;o.position.y=a.y1;if(a.w==='h'){polvo(o.position.x,o.position.z,.7);sacude(.008);snd('ciudad')}else if(a.w!=='p'){polvo(o.position.x,o.position.z,.42);sacude(.005);snd(a.w==='u'?'ciudad':a.w==='b'?'barco':'poblado')}}const q=(u-.48)/.52,b=Math.exp(-q*4.5)*Math.cos(q*PI*3);o.scale.set(a.s.x*(1+.15*b),a.s.y*(1-.24*b),a.s.z*(1+.15*b))}}
   else if(a.ty=='crece'){const f=Math.max(.001,oBack(u));o.scale.x=a.s.x*f;if(a.a){o.position.x=a.a.x+(a.m.x-a.a.x)*f;o.position.z=a.a.z+(a.m.z-a.a.z)*f}o.position.y=YT+Math.sin(PI*Math.min(1,u*1.2))*.04;
    if(a.pol&&u>.8){a.pol=0;const x=a.a?2*a.m.x-a.a.x:o.position.x,z=a.a?2*a.m.z-a.a.z:o.position.z;polvo(x,z,.2);snd('camino')}}   // polvo pequeño en la punta
   else if(a.ty=='onda'){o.position.y=.16*Math.sin(PI*u);o.scale.y=1+.12*Math.sin(PI*u)}
@@ -254,6 +256,7 @@ function step(now){if(window.CO3J)CO3J.step(now);for(let i=anim.length-1;i>=0;i-
   else if(a.ty=='sube')o.scale.copy(a.s).multiplyScalar(Math.max(.01,oBack(u)));
   else if(a.ty=='salta'){const q=Math.min(1,u/.66),sq=q*q*(3-2*q);o.position.lerpVectors(a.a,a.b,sq);o.position.y=YT+Math.sin(PI*q)*1.35;o.rotation.y=a.r0+sq*PI*2;   // el ladrón brinca girando y cae pesado
    if(u<.66)o.scale.set(a.s.x*.93,a.s.y*1.09,a.s.z*.93);else{if(a.pol){a.pol=0;polvo(a.b.x,a.b.z,.75);sacude(.011);snd('dado_cae',{v:1.4});tiembla(a.h)}const w=(u-.66)/.34,b=Math.exp(-w*4)*Math.cos(w*PI*2.5);o.scale.set(a.s.x*(1+.18*b),a.s.y*(1-.26*b),a.s.z*(1+.18*b))}}
+  else if(a.ty=='navega'){const sq=u*u*(3-2*u);o.position.lerpVectors(a.a,a.b,sq);o.position.y=YW+Math.sin(PI*u)*.05+Math.sin(u*PI*5)*.012*(1-u);o.rotation.y=a.r0+(a.r1-a.r0)*Math.min(1,sq*1.5);o.rotation.z=Math.sin(PI*u)*.1*Math.sin(u*PI*3);if(u>=1){o.position.copy(a.b);o.rotation.z=0;o.rotation.y=a.r1}}
   else if(a.ty=='dado'){const f=Math.min(1,u/.78);o.position.lerpVectors(a.a,a.b,1-Math.pow(1-f,1.6));o.position.y=u<.78?a.b.y+(a.a.y-a.b.y)*(1-f)*(1-f)+Math.sin(PI*f)*1.2:a.b.y+Math.abs(Math.sin((u-.78)/.22*PI))*.12;
    o.quaternion.copy(a.q1).multiply(QT.setFromAxisAngle(a.ax,Math.pow(1-u,1.5)*a.sp))}
   if(u>=1){if(a.s&&a.ty!='sube')o.scale.copy(a.s);if(a.ty=='isla'||a.ty=='onda'){o.position.y=0;o.scale.y=1}if(a.ty=='ficha')o.position.y=a.y1;if(a.ty=='brinco')o.position.y=YT;if(a.ty=='crece'){o.position.y=YT;if(a.m){o.position.x=a.m.x;o.position.z=a.m.z}}if(a.ty=='salta')o.rotation.y=a.r0;if(a.fin)a.fin();anim.splice(i,1)}}
