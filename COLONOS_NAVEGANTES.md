@@ -35,7 +35,7 @@ Que salir al mar se sienta como una aventura: zarpar, descubrir una isla tapada 
 - Android: el tablero crece a ~40–50 hexágonos; medir en el teléfono antes de cerrar el paso 3.
 
 ## Siguiente
-Paso 6: sala (elegir escenario con miniatura y «?») y resumen final con islas descubiertas. Pendientes: ver en partida la niebla que se abre al revelar; medir Medio en Android.
+Navegantes terminado (pasos 1–6). Pendientes: ver en partida real la niebla que se abre al revelar; medir Medio en Android.
 
 ## Registro
 - 16 dic 2026: plan escrito.
@@ -45,3 +45,4 @@ Paso 6: sala (elegir escenario con miniatura y «?») y resumen final con islas 
 - 16 dic 2026: paso 4, barco y pirata. blender/colonos_nav_piezas.py (`-- vista` capturas, `-- exportar` → modelos/colonos/nav.glb, cuantizado): barco con casita de popa del poblado, franjas, cofa, timón, farol, vela con franja del jugador; pirata con dos mástiles y velas negras con franja roja. CO3P.pieza('b') y CO3P.pirata() (LOD _l en Alto; Medio sigue de código). Loseta de oro: ya estaba (alto/oro.glb). Aprobado por el usuario.
 - 18 dic 2026: paso 4 cerrado. La niebla ya no es loseta: c_colonos3d_niebla.js (CO3N), volumétrica en tiempo real (raymarching con ruido Perlin-Worley 3D, un banco continuo entre hex vecinos, lomas bajas sin repetir, se sube y se abre al revelar). Ultra 36 pasos con sombra propia (72 FPS en la laptop), Alto 16, Medio 8; ?u=noniebla vuelve a las nubes de código. Tableros de Navegantes horneados de nuevo con marco de bandeja (rectángulo redondo).
 - 18 dic 2026: paso 5 hecho. Sonidos de ElevenLabs (camino, barco, zarpa, niebla, isla, pirata, oro). CO3: el barco movido navega de su orilla a la nueva (navega(): gira, se mece), el pirata navega entre mares, la niebla se abre y tras una pausa la loseta cae con peso (polvo, sacudida) y luego su número. COFX: oro vuela del hex de oro a la mano, punto de isla con medalla y reacción, soplos en 2D.
+- 18 dic 2026: paso 6 hecho. Sala: «Mapa» con miniatura de cada escenario (Isla, Islas nuevas, Niebla; la forma sale de colonos_data.js) y «?» de una línea; elegirlo pone los puntos del mapa. Resumen final: puntos por isla descubierta (G.xp) con su ícono.

@@ -152,9 +152,11 @@ function cartaSheet(){if(!pk)return '';const g=G(),k=me(),c=pk.c,x=(g.dev[k]||[]
  return `<div class="ui-scrim" onclick="COU.dev(null)"></div><div class="co-dvs ui-card"><div class="co-dvb${devIlu(c,1)}--dc:${DEVC[c]}"><span>${DEVN[c]}</span></div><p>${DEVT[c]}</p>${por?`<p><b>${por}</b></p>`:''}
  ${canP&&need?`<div class="co-ls">${[0,1,2,3,4].map(i=>`<button class="co-ch${pk.r.includes(i)?' on':''}" style="--bg:${CBG[i]};--bd:${CBD[i]}" onclick="COU.pr(${i})">${rico(i)}${pk.r.filter(r=>r===i).length>1?'<b>2</b>':''}</button>`).join('')}</div>`:''}
  <div class="co-mb"><button class="ui-btn sec" onclick="COU.dev(null)">Cerrar</button>${canP?`<button class="ui-btn" ${ready?'':'disabled'} onclick="COU.juega()">Jugar</button>`:''}</div></div>`}
+// Navegantes: punto por isla descubierta (G.xp)
+const ISL='<svg class="co-isl" viewBox="0 0 20 20" aria-label="Islas"><circle cx="10" cy="10" r="9.5" fill="#3B8C9A"/><polygon points="10,4 15.2,7 15.2,13 10,16 4.8,13 4.8,7" fill="#8DB35A"/><polygon points="10,4 15.2,7 10,10 4.8,7" fill="#A9C877"/></svg>';
 function final(){const g=G(),w=g.win,ks=g.players.map((p,k)=>k).sort((a,b)=>g.vp[b]-g.vp[a]),mx=Math.max(1,...g.stats.dice);
  const src=k=>{let p=0,u=0;g.vt.forEach((t,v)=>{if(g.vo[v]===k){if(t=='p')p++;if(t=='u')u++}});const pv=(g.dev[k]||[]).filter(c=>c.c=='v').length;
-  return [[pzs('p',k),p],[pzs('u',k),u*2],[medal('lr'),g.lr===k?2:0],[medal('ga'),g.ga===k?2:0],[devCard('v',1,'mini'),pv]].filter(x=>x[1]).map(x=>`<span>${x[0]}<b>${x[1]}</b></span>`).join('')};
+  return [[pzs('p',k),p],[pzs('u',k),u*2],[medal('lr'),g.lr===k?2:0],[medal('ga'),g.ga===k?2:0],[devCard('v',1,'mini'),pv],[ISL,g.xp?g.xp[k]||0:0]].filter(x=>x[1]).map(x=>`<span>${x[0]}<b>${x[1]}</b></span>`).join('')};
  return `<div class="co-fin ui-card${finX?' min':''}">${w>=0?M2D.retrato(w,'big','feliz'):''}<h2>${w>=0?(w===me()?'Ganaste':nm(w)+' gana'):'Fin de la partida'}</h2>
  <div class="co-ft">${ks.map((k,j)=>`<div class="${k===w?'w':''}" style="--d:${200+j*80}ms"><span class="co-pt">${M2D.retrato(k,'',k===w?'feliz':'')}<em style="background:${pc(k)}" class="${k%D.PCOL.length==2?'cl':''}">${g.vp[k]}</em></span><b>${nm(k)}</b><span class="co-src">${src(k)}</span></div>`).join('')}</div>
  <div class="co-dch">${g.stats.dice.slice(2).map((n,i)=>`<span style="--h:${(n/mx*100).toFixed(0)}%;--d:${400+i*40}ms" class="${i+2==7?'s':''}"><i></i><b>${i+2}</b><em>${n}</em></span>`).join('')}</div>
