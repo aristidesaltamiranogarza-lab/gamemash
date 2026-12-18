@@ -42,7 +42,7 @@ function arma(G){const nav=(G.ex||[]).includes('nav'),key=G.hx.map(h=>h.q+','+h.
  BOXI=[];IS.box.forEach(p=>BOXI.push(v3(p[0]*HS,0,p[1]*HS),v3(p[0]*HS,YT+.25,p[1]*HS)));casaModo();
  const sc=sun.shadow.camera,m=Math.max(ax,az)+1.1;   // solo la isla con su marco y puertos: más resolución útil (A8)
  Object.assign(sc,{left:-m,right:m,top:m,bottom:-m,near:1,far:60});sc.updateProjectionMatrix();
- piezas.forEach(p=>p.parent&&p.parent.remove(p));piezas.clear();rob=null;robAt=-1;spKey='';spG=null;dados.length=0;anim.forEach(a=>{const o=a.o;if(a.ty=='isla'||a.ty=='onda'){o.position.y=0;o.scale.y=1}if(a.ty=='ficha'){o.visible=true;o.position.y=a.y1}});anim.length=0;pzN=0;FC.k=FD.k='';dirty=6;
+ piezas.forEach(p=>p.parent&&p.parent.remove(p));piezas.clear();rob=null;robAt=-1;spKey='';spG=null;dados.length=0;anim.forEach(a=>{const o=a.o;if(a.ty=='isla'||a.ty=='onda'){o.position.y=0;o.scale.y=1}if(a.ty=='ficha'){o.visible=true;o.position.y=o.userData.y1??a.y1}});anim.length=0;pzN=0;FC.k=FD.k='';dirty=6;
  VT.x=VT.z=VT.a=0;VT.k=1;Object.assign(VW,VT)}
 // k: tamaño de las personas (el de la casa)
 function casaModo(){if(!mesa)return;mesa.escala((fz||CS())*((window.FONDO&&FONDO.MII)||1));
@@ -245,7 +245,7 @@ function step(now){if(window.CO3J)CO3J.step(now);for(let i=anim.length-1;i>=0;i-
    if(a.pol&&u>.8){a.pol=0;const x=a.a?2*a.m.x-a.a.x:o.position.x,z=a.a?2*a.m.z-a.a.z:o.position.z;polvo(x,z,.2);snd('camino')}}   // polvo pequeño en la punta
   else if(a.ty=='onda'){o.position.y=.16*Math.sin(PI*u);o.scale.y=1+.12*Math.sin(PI*u)}
   else if(a.ty=='isla'){o.position.y=-.7*(1-oBack(u));o.scale.y=1+.1*Math.sin(PI*Math.min(1,u*1.6))}
-  else if(a.ty=='ficha'){o.visible=true;const h=a.alt||.9;if(u<.55){const q=u/.55;o.position.y=a.y1+h*(1-q*q)}else{const q=(u-.55)/.45;o.position.y=a.y1+Math.abs(Math.sin(q*PI*2))*.08*h*Math.exp(-q*3)}}
+  else if(a.ty=='ficha'){a.y1=o.userData.y1??a.y1;o.visible=true;const h=a.alt||.9;if(u<.55){const q=u/.55;o.position.y=a.y1+h*(1-q*q)}else{const q=(u-.55)/.45;o.position.y=a.y1+Math.abs(Math.sin(q*PI*2))*.08*h*Math.exp(-q*3)}}
   else if(a.ty=='brinco'){const q=Math.sin(PI*u);o.position.y=YT+.45*HS*q;o.scale.set(a.s.x*(1-.06*q),a.s.y*(1+.1*q),a.s.z*(1-.06*q));}
   else if(a.ty=='hunde'){const e=u*u;o.position.y=a.y0-.25*HS*e;o.scale.copy(a.s0).multiplyScalar(Math.max(.01,1-.6*e))}
   else if(a.ty=='brota'){if(a.pol){a.pol=0;polvo(o.position.x,o.position.z,.45);sacude(.004);snd('ciudad')}const q=Math.max(.001,oBack(Math.min(1,u/.6))),w=u>.6?(u-.6)/.4:0,b=w?Math.exp(-w*4)*Math.cos(w*PI*2.5):0;o.scale.set(a.s.x*q*(1+.12*b),a.s.y*q*(1-.18*b),a.s.z*q*(1+.12*b))}

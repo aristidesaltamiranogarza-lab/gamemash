@@ -55,8 +55,9 @@ function pon(IS,G,cb){if(!on()||!IS||!G||IS.alto)return false;const claves=()=>{
   g.seg.push({Ts,R:Ts.map(T=>giro.get(T)),L:e.L,a:g.n});g.n+=Ts.length*e.L.length})});
  grp.forEach(({e,seg,n})=>{const m=new THREE.InstancedMesh(e.geo,e.mat,n);m.castShadow=!MOVC||SOMB.test(e.nm||'');m.receiveShadow=true;m.frustumCulled=false;
   m.userData.e=e;m.userData.seg=seg;m.userData.Ts=seg[0].Ts;m.userData.R=seg[0].R;for(let j=0;j<n;j++)m.setColorAt(j,C.setScalar(1));IS.g.add(m);im.push(m)});
- IS.tierra.forEach(T=>{if(!T||!TA(G.hx[IS.tierra.indexOf(T)].t))return;const m=T.g.children[0],h=G.hx[IS.tierra.indexOf(T)];   // la niebla se queda de códigom.geometry.dispose();const e0=T0[key(IS.tierra.indexOf(T))];m.geometry=h&&h.n?disco(e0.top):new THREE.BufferGeometry();T.top=e0.top+.02+FLOTA;m.castShadow=true;
-  if(T.g.children[1]){T.g.children[1].scale.setScalar(.82);T.g.children[1].position.y=T.top+.001}
+ IS.tierra.forEach(T=>{if(!T||!TA(G.hx[IS.tierra.indexOf(T)].t))return;const m=T.g.children[0],h=G.hx[IS.tierra.indexOf(T)];   // la niebla se queda de código
+  m.geometry.dispose();const e0=T0[key(IS.tierra.indexOf(T))];m.geometry=h&&h.n?disco(e0.top):new THREE.BufferGeometry();T.top=e0.top+.02+FLOTA;m.castShadow=true;
+  if(T.g.children[1]){T.g.children[1].scale.setScalar(.82);T.g.children[1].position.y=T.g.children[1].userData.y1=T.top+.001}
   const km=T.mat,ref=[];im.forEach(x=>x.userData.seg.forEach(q=>{const j=q.Ts.indexOf(T);if(j>=0)ref.push([x,q.a+j*q.L.length,q.L.length])}));
   T.mat={k:km,color:{setScalar(v){km.color.setScalar(v);C.setScalar(v);ref.forEach(([x,a,n])=>{for(let j=a;j<a+n;j++)x.setColorAt(j,C);x.instanceColor.needsUpdate=true})}}}});
  IS.alto=im;sync(IS);if(window.CO3V)CO3V.pon(IS);if(window.CO3L)CO3L.pon(IS,G);return true}
